@@ -86,7 +86,7 @@ euler1 :: [Int] -> Int -> Int
 euler1 ns limit =
   [0 ..]
     & take limit
-    & filter (\x -> any (\n -> x `mod` n == 0) ns)
+    & filter (\x -> any ((x `mod`) >>> (== 0)) ns)
     & sum
 
 -- ---------------------------------------------------------------------------

@@ -83,6 +83,7 @@ sumDivs n = fromInteger (sumAllDivisors n) - n
 isPrime :: Int -> Bool
 isPrime n = n > 1 && primeFactors n == [n]
 
+
 -- ---------------------------------------------------------------------------
 -- Combinatorial
 
