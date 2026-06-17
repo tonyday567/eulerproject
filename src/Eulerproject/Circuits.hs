@@ -9,15 +9,21 @@ module Eulerproject.Circuits
     -- * Collatz — direct state threading (Step, no ambient)
     euler14Direct,
 
-    -- * Collatz — ambient threading (Step + ambient)
+    -- * Collatz — ambient threading (Step + ambient, pure closure)
     euler14Ambient,
+
+    -- * Collatz — ambient threading (Step + ambient, mutable memo)
+    euler14AmbientIO,
   )
 where
 
 import Circuit (Circuit (..), Wire, ambient, reify)
+import Control.Arrow (Kleisli (..), runKleisli)
 import Data.Function ((&))
+import Data.IORef (IORef, modifyIORef', newIORef, readIORef)
+import Data.IntMap.Strict qualified as IntMap
 import Eulerproject (euler14Array')
-import Eulerproject.Helpers (collatz)
+import Eulerproject.Helpers (collatz, collatzStep)
 import GHC.Arr qualified as Arr
 
 -- ---------------------------------------------------------------------------
@@ -30,7 +36,7 @@ import GHC.Arr qualified as Arr
 euler2Wire :: Int -> Int
 euler2Wire limit =
   let fibStream :: Wire () [Int]
-      fibStream = Knot (Lift $ \(prev, ()) -> (1 : 2 : zipWith (+) prev (tail prev), prev))
+      fibStream = Knot (Lift $ \(prev, ()) -> (1 : 2 : zipWith (+) prev (drop 1 prev), prev))
       fibs = reify fibStream ()
    in takeWhile (<= limit) fibs
         & filter even
@@ -56,7 +62,7 @@ euler14Step n =
    in reify (Knot (Lift body)) (2, (1, 1))
 
 -- ---------------------------------------------------------------------------
--- euler 14 — ambient threading (Step + ambient)
+-- euler 14 — direct state threading (Step, no ambient)
 
 -- | Starting number under @n@ with longest Collatz chain,
 -- using a precomputed array passed directly in the feedback state
@@ -80,6 +86,9 @@ euler14Direct n =
               else Left (a, cur + 1, (maxLen', best'))
       body (Right (a, cur, bests)) = body (Left (a, cur, bests))
    in reify (Knot (Lift body)) (arr, 2, (1, 1))
+
+-- ---------------------------------------------------------------------------
+-- euler 14 — ambient threading (Step + ambient, pure closure)
 
 -- | Starting number under @n@ with longest Collatz chain.
 -- Precomputes collatz lengths into an array,
@@ -115,3 +124,56 @@ euler14Ambient n =
    in case reify circuit (Right (2, (1, 1))) of
         Right result -> result
         Left _ -> error "ambient: array state leaked"
+
+-- ---------------------------------------------------------------------------
+-- euler 14 — ambient threading (Step + ambient, mutable memo)
+
+-- | Starting number under @n@ with longest Collatz chain.
+-- The ambient wire carries an 'IORef' to a growing memo table of
+-- Collatz chain lengths.  The body reads the table (hitting cached
+-- values when available) and writes back newly computed lengths.
+--
+-- This is the case where 'ambient' earns its keep: the state is
+-- mutable and shared across iterations, so it cannot live in the
+-- feedback channel of a pure @(->)@ circuit.
+--
+-- >>> euler14AmbientIO 1000000
+-- 837799
+euler14AmbientIO :: Int -> IO Int
+euler14AmbientIO n = do
+  ref <- newIORef (IntMap.singleton 1 1)
+  let body ::
+        Either (Int, (Int, Int)) (Int, (Int, Int)) ->
+        IO (Either (Int, (Int, Int)) Int)
+      body (Left (cur, (maxLen, best))) = do
+        len <- collatzMemo ref cur
+        let (maxLen', best') = if len > maxLen then (len, cur) else (maxLen, best)
+        pure $
+          if cur >= n
+            then Right best'
+            else Left (cur + 1, (maxLen', best'))
+      body (Right s) = body (Left s)
+
+      circuit ::
+        Circuit
+          (Kleisli IO)
+          Either
+          (Either (IORef (IntMap.IntMap Int)) (Int, (Int, Int)))
+          (Either (IORef (IntMap.IntMap Int)) Int)
+      circuit = ambient (Knot (Lift (Kleisli body)))
+  result <- runKleisli (reify circuit) (Right (2, (1, 1)))
+  case result of
+    Right x -> pure x
+    Left _ -> error "ambient: IORef state leaked"
+
+-- | Memoised Collatz chain length using an 'IORef'.
+collatzMemo :: IORef (IntMap.IntMap Int) -> Int -> IO Int
+collatzMemo _ 1 = pure 1
+collatzMemo ref x = do
+  cache <- readIORef ref
+  case IntMap.lookup x cache of
+    Just len -> pure len
+    Nothing -> do
+      len <- (1 +) <$> collatzMemo ref (collatzStep x)
+      modifyIORef' ref (IntMap.insert x len)
+      pure len

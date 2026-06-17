@@ -44,6 +44,7 @@ library
     primes >=0.2 && <0.3,
     text,
     time,
+    vector,
 
   exposed-modules:
     Eulerproject
@@ -58,25 +59,8 @@ executable bench
   main-is: app/Bench.hs
   build-depends:
     base,
+    circuits,
     circuits-meter,
     deepseq,
     eulerproject,
     text,
-
-executable verify-ambient
-  import: ghc-options-stanza
-  import: ghc2021-stanza
-  main-is: app/VerifyAmbient.hs
-  build-depends:
-    base,
-    circuits,
-    eulerproject,
-
-executable fmap-breaks
-  import: ghc-options-stanza
-  import: ghc2021-stanza
-  main-is: app/FmapBreaks.hs
-  build-depends:
-    base,
-    circuits,
-    eulerproject,

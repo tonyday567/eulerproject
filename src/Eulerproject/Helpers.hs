@@ -4,6 +4,7 @@ module Eulerproject.Helpers
     tau,
     largestPrimeFactor,
     sumDivs,
+    isPrime,
 
     -- * Combinatorial
     combinations,
@@ -64,18 +65,23 @@ largestPrimeFactor = head . primeFactors
 
 -- | Sum of proper divisors (numbers less than n that divide n).
 --
+-- Uses the formula for the sum of divisors, subtracting @n@ itself.
+--
 -- >>> sumDivs 220
 -- 284
 sumDivs :: Int -> Int
-sumDivs x =
-  ((`combinations` fs) <$> [1 .. length fs - 1])
-    & mconcat
-    & fmap product
-    & List.nub
-    & sum
-    & (+ 1)
+sumDivs n = fromInteger (sumAllDivisors n) - n
   where
-    fs = primeFactors x
+    sumAllDivisors = product . fmap term . factorCounts
+    factorCounts = map (\g -> (head g, length g)) . List.group . primeFactors
+    term (p, e) = (toInteger p ^ (e + 1) - 1) `div` (toInteger p - 1)
+
+-- | Predicate for prime numbers (small inputs only).
+--
+-- >>> isPrime 17
+-- True
+isPrime :: Int -> Bool
+isPrime n = n > 1 && primeFactors n == [n]
 
 -- ---------------------------------------------------------------------------
 -- Combinatorial
@@ -121,7 +127,7 @@ letters x
       (x2, 0) -> letters x2 <> "hundred"
       (x2, x0) -> letters x2 <> "hundred" <> "and" <> letters x0
   | x == 1000 = "one" <> "thousand"
-  | otherwise = undefined
+  | otherwise = error $ "letters: " <> show x <> " out of range (expected 0..1000)"
 
 -- ---------------------------------------------------------------------------
 -- Collatz (euler 14)
