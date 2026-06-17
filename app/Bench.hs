@@ -10,6 +10,7 @@ import Eulerproject.Circuits
     euler14Direct,
     euler14Step,
     euler1Circuit,
+    euler1Hyper,
   )
 import Prelude
 
@@ -59,6 +60,7 @@ main = do
   putStrLn "=== Euler 1 variants ==="
   benchPure "euler1" nRuns (uncurry euler1) ([3, 5], 100000)
   benchPure "euler1Circuit" nRuns euler1Circuit ([3, 5], 100000)
+  benchPure "euler1Hyper" nRuns euler1Hyper ([3, 5], 100000)
 
   putStrLn ""
   putStrLn "=== Euler 11 variants ==="

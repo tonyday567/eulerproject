@@ -17,12 +17,15 @@ module Eulerproject.Circuits
 
     -- * Circuit folds
     sumC,
+    sumH,
     anyC,
+    anyH,
     euler1Circuit,
+    euler1Hyper,
   )
 where
 
-import Circuit (Circuit (..), Step, Wire, ambient, reify)
+import Circuit (Circuit (..), Step, Wire, ambient, reify, runEither)
 import Control.Arrow (Kleisli (..), runKleisli)
 import Data.Function ((&))
 import Data.IORef (IORef, modifyIORef', newIORef, readIORef)
@@ -186,30 +189,49 @@ collatzMemo ref x = do
 -- ---------------------------------------------------------------------------
 -- Circuit folds
 
+-- ---------------------------------------------------------------------------
+-- Circuit folds
+
+-- | Step body for summing a list with an accumulator.
+sumBody :: Either ([Int], Int) ([Int], Int) -> Either ([Int], Int) Int
+sumBody (Left ([], acc)) = Right acc
+sumBody (Left (x : xs, acc)) = Left (xs, acc + x)
+sumBody (Right s) = sumBody (Left s)
+
 -- | Sum a list using a Step loop (feedback holds the accumulator).
 --
 -- >>> reify sumC ([1, 2, 3, 4], 0)
 -- 10
 sumC :: Step ([Int], Int) Int
-sumC = Knot $ Lift body
-  where
-    body :: Either ([Int], Int) ([Int], Int) -> Either ([Int], Int) Int
-    body (Left ([], acc)) = Right acc
-    body (Left (x : xs, acc)) = Left (xs, acc + x)
-    body (Right s) = body (Left s)
+sumC = Knot $ Lift sumBody
+
+-- | Hyper-encoded sum (avoids the Circuit GADT).
+--
+-- >>> sumH ([1, 2, 3, 4], 0)
+-- 10
+sumH :: ([Int], Int) -> Int
+sumH = runEither sumBody
+
+-- | Step body for short-circuiting OR over a list.
+anyBody :: Either ([Bool], Bool) ([Bool], Bool) -> Either ([Bool], Bool) Bool
+anyBody (Left ([], acc)) = Right acc
+anyBody (Left (True : _, _)) = Right True
+anyBody (Left (False : xs, acc)) = Left (xs, acc)
+anyBody (Right s) = anyBody (Left s)
 
 -- | Short-circuiting OR over a list using a Step loop.
 --
 -- >>> reify anyC ([False, False, True, False], False)
 -- True
 anyC :: Step ([Bool], Bool) Bool
-anyC = Knot $ Lift body
-  where
-    body :: Either ([Bool], Bool) ([Bool], Bool) -> Either ([Bool], Bool) Bool
-    body (Left ([], acc)) = Right acc
-    body (Left (True : _, _)) = Right True
-    body (Left (False : xs, acc)) = Left (xs, acc)
-    body (Right s) = body (Left s)
+anyC = Knot $ Lift anyBody
+
+-- | Hyper-encoded any (avoids the Circuit GADT).
+--
+-- >>> anyH ([False, False, True, False], False)
+-- True
+anyH :: ([Bool], Bool) -> Bool
+anyH = runEither anyBody
 
 -- | Euler 1 composed from circuit folds.
 --
@@ -226,3 +248,15 @@ euler1Circuit (ns, limit) =
       isMultiple x = reify anyC ([multipleOf x n | n <- ns], False)
       multiples = filter isMultiple candidates
    in reify sumC (multiples, 0)
+
+-- | Euler 1 using Hyper-encoded folds.
+--
+-- >>> euler1Hyper ([3, 5], 1000)
+-- 233168
+euler1Hyper :: ([Int], Int) -> Int
+euler1Hyper (ns, limit) =
+  let candidates = [0 .. limit - 1]
+      multipleOf x n = (x `mod` n) == 0
+      isMultiple x = anyH ([multipleOf x n | n <- ns], False)
+      multiples = filter isMultiple candidates
+   in sumH (multiples, 0)
