@@ -25,7 +25,8 @@ module Eulerproject.Circuits
   )
 where
 
-import Circuit (Circuit (..), Step, Wire, ambient, reify, runEither)
+import Eulerproject.CircuitCompat (Loop (..), Circuit, Step, Wire, ambient, reify, runEither)
+import Circuit.Layer (run)
 import Control.Arrow (Kleisli (..), runKleisli)
 import Data.Function ((&))
 import Data.IORef (IORef, modifyIORef', newIORef, readIORef)
@@ -44,7 +45,7 @@ import GHC.Arr qualified as Arr
 euler2Wire :: Int -> Int
 euler2Wire limit =
   let fibStream :: Wire () [Int]
-      fibStream = Knot (Lift $ \(prev, ()) -> (1 : 2 : zipWith (+) prev (drop 1 prev), prev))
+      fibStream = Knot (\(prev, ()) -> (1 : 2 : zipWith (+) prev (drop 1 prev), prev))
       fibs = reify fibStream ()
    in takeWhile (<= limit) fibs
         & filter even
@@ -67,7 +68,7 @@ euler14Step n =
               then Right best'
               else Left (cur + 1, (maxLen', best'))
       body (Right seed) = body (Left seed)
-   in reify (Knot (Lift body)) (2, (1, 1))
+   in reify (Knot (body)) (2, (1, 1))
 
 -- ---------------------------------------------------------------------------
 -- euler 14 — direct state threading (Step, no ambient)
@@ -93,7 +94,7 @@ euler14Direct n =
               then Right best'
               else Left (a, cur + 1, (maxLen', best'))
       body (Right (a, cur, bests)) = body (Left (a, cur, bests))
-   in reify (Knot (Lift body)) (arr, 2, (1, 1))
+   in reify (Knot (body)) (arr, 2, (1, 1))
 
 -- ---------------------------------------------------------------------------
 -- euler 14 — ambient threading (Step + ambient, pure closure)
@@ -127,8 +128,8 @@ euler14Ambient n =
       body (Right seed) = body (Left seed)
 
       -- Pin the ambient state type: array threads alongside the Step.
-      circuit :: Circuit (->) Either (Either (Arr.Array Int Int) (Int, (Int, Int))) (Either (Arr.Array Int Int) Int)
-      circuit = ambient (Knot (Lift body))
+      circuit :: Circuit Either (->) (Either (Arr.Array Int Int) (Int, (Int, Int))) (Either (Arr.Array Int Int) Int)
+      circuit = ambient (Knot (body))
    in case reify circuit (Right (2, (1, 1))) of
         Right result -> result
         Left _ -> error "ambient: array state leaked"
@@ -149,30 +150,27 @@ euler14Ambient n =
 -- 837799
 euler14AmbientIO :: Int -> IO Int
 euler14AmbientIO n = do
-  ref <- newIORef (IntMap.singleton 1 1)
   let body ::
-        Either (Int, (Int, Int)) (Int, (Int, Int)) ->
-        IO (Either (Int, (Int, Int)) Int)
-      body (Left (cur, (maxLen, best))) = do
+        Either (IORef (IntMap.IntMap Int), (Int, (Int, Int)))
+               (Int, (Int, Int)) ->
+        IO (Either (IORef (IntMap.IntMap Int), (Int, (Int, Int))) Int)
+      body (Right seed) = do
+        ref <- newIORef (IntMap.singleton 1 1)
+        body (Left (ref, seed))
+      body (Left (ref, (cur, (maxLen, best)))) = do
         len <- collatzMemo ref cur
         let (maxLen', best') = if len > maxLen then (len, cur) else (maxLen, best)
         pure $
           if cur >= n
             then Right best'
-            else Left (cur + 1, (maxLen', best'))
-      body (Right s) = body (Left s)
+            else Left (ref, (cur + 1, (maxLen', best')))
 
       circuit ::
-        Circuit
-          (Kleisli IO)
-          Either
-          (Either (IORef (IntMap.IntMap Int)) (Int, (Int, Int)))
-          (Either (IORef (IntMap.IntMap Int)) Int)
-      circuit = ambient (Knot (Lift (Kleisli body)))
-  result <- runKleisli (reify circuit) (Right (2, (1, 1)))
-  case result of
-    Right x -> pure x
-    Left _ -> error "ambient: IORef state leaked"
+        Loop Either (Kleisli IO)
+          (Int, (Int, Int))
+          Int
+      circuit = Knot (Kleisli body)
+  runKleisli (run circuit) (2, (1, 1))
 
 -- | Memoised Collatz chain length using an 'IORef'.
 collatzMemo :: IORef (IntMap.IntMap Int) -> Int -> IO Int
@@ -203,7 +201,7 @@ sumBody (Right s) = sumBody (Left s)
 -- >>> reify sumC ([1, 2, 3, 4], 0)
 -- 10
 sumC :: Step ([Int], Int) Int
-sumC = Knot $ Lift sumBody
+sumC = Knot sumBody
 
 -- | Hyper-encoded sum (avoids the Circuit GADT).
 --
@@ -224,7 +222,7 @@ anyBody (Right s) = anyBody (Left s)
 -- >>> reify anyC ([False, False, True, False], False)
 -- True
 anyC :: Step ([Bool], Bool) Bool
-anyC = Knot $ Lift anyBody
+anyC = Knot anyBody
 
 -- | Hyper-encoded any (avoids the Circuit GADT).
 --

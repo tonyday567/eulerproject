@@ -1,6 +1,6 @@
 module Main where
 
-import Circuit.Meter.Time (onceK, ticksN, timeM)
+import Circuit.Meter.Time (onceK, ticksN, timeX)
 import Control.Arrow (Kleisli (..))
 import Control.DeepSeq (NFData)
 import Eulerproject (euler1, euler11, euler11Harpie, euler14Array)
@@ -28,7 +28,7 @@ benchIO name nRuns action arg = do
   _ <- action arg
   -- Time n runs, keeping the last result
   let step _ = do
-        (t, r) <- onceK timeM (Kleisli (\_ -> action arg)) ()
+        (t, r) <- onceK timeX (Kleisli (\_ -> action arg)) ()
         pure (t, r)
   results <- traverse step [1 .. nRuns]
   let ts = fst <$> results

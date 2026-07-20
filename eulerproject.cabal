@@ -48,6 +48,7 @@ library
 
   exposed-modules:
     Eulerproject
+    Eulerproject.CircuitCompat
     Eulerproject.Circuits
     Eulerproject.Data
     Eulerproject.Helpers
