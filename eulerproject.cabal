@@ -40,7 +40,7 @@ library
     circuits >=0.1 && <0.4,
     circuits-meter >=0.1 && <0.3,
     containers,
-    harpie >=0.1 && <0.2,
+    harpie >=0.1 && <0.4,
     primes >=0.2 && <0.3,
     text,
     time,
