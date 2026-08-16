@@ -1,5 +1,8 @@
 packages:
-  eulerproject.cabal
+  .
+  ../../haskell/circuits/circuits.cabal
+  ../../haskell/circuits-meter/circuits-meter.cabal
+  ../../haskell/harpie/harpie.cabal
+  ../../haskell/numhask/numhask.cabal
 
 write-ghc-environment-files: always
-

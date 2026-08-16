@@ -37,7 +37,7 @@ library
   build-depends:
     adjunctions >=4.0 && <5,
     base >=4.7 && <5,
-    circuits >=0.1 && <0.4,
+    circuits >=0.1 && <0.5,
     circuits-meter >=0.1 && <0.3,
     containers,
     harpie >=0.1 && <0.4,
