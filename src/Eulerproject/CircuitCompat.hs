@@ -10,7 +10,6 @@ module Eulerproject.CircuitCompat
   )
 where
 
-import Circuit.Category (Ob)
 import Circuit.Layer (Run, run)
 import Circuit.Loop (Loop (..))
 import Circuit.Tensor (ambient)
@@ -25,7 +24,7 @@ type Step = Loop Either (->)
 
 -- | Old reify = new run, with argument order preserved.
 reify ::
-  (Run (Loop t) (->), Ob (->) a, Ob (->) b) =>
+  (Run (Loop t) (->)) =>
   Loop t (->) a b ->
   a ->
   b
