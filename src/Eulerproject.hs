@@ -16,7 +16,7 @@ module Eulerproject
     euler9,
     euler10,
     euler11,
-    euler11Harpie,
+    euler11NumHaskArray,
     euler12,
     euler13,
     euler14Array,
@@ -40,7 +40,7 @@ module Eulerproject
     euler30,
     euler31,
 
-    -- * collatz variants (harpie)
+    -- * collatz variants (numhask-array)
     collatzArray,
     collatz2,
   )
@@ -68,7 +68,7 @@ import Eulerproject.Data (coinCombinations, coins, digits, euler11Data, euler13D
 import Eulerproject.Helpers (collatz, collatzStep, isPrime, largestPrimeFactor, letters, sumDivs, tau)
 import GHC.Arr qualified as Arr
 import GHC.TypeNats (KnownNat, natVal)
-import Harpie.Fixed qualified as F
+import NumHask.Array.Fixed qualified as F
 import Prelude as P hiding (cycle)
 
 -- $setup
@@ -226,15 +226,15 @@ euler11 = maximum (h <> v <> d <> r)
     d = (\i j -> product ((\x -> F.unsafeIndex a [i + x, j + x]) <$> [0 .. 3])) <$> [0 .. 16] <*> [0 .. 16]
     r = (\i j -> product ((\x -> F.unsafeIndex a [i + x, j - x]) <$> [0 .. 3])) <$> [0 .. 16] <*> [3 .. 19]
 
--- | Harpie-windowed version of euler 11.
+-- | NumHask.Array-windowed version of euler 11.
 --
 -- Demonstrates @windows@ for axis-aligned products and @maps@ for
 -- extracting the two diagonals of each 4×4 window.
 --
--- >>> euler11Harpie
+-- >>> euler11NumHaskArray
 -- 70600674
-euler11Harpie :: Int
-euler11Harpie = maximum $ h ++ v ++ d
+euler11NumHaskArray :: Int
+euler11NumHaskArray = maximum $ h ++ v ++ d
   where
     grid = F.array @[20, 20] @Int (read <$> words euler11Data)
     h = toInts $ F.reduces (F.Dims @[0, 1]) prod14 (F.windows (F.Dims @[1, 4]) grid)

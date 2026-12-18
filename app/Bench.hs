@@ -1,9 +1,7 @@
 module Main where
 
-import Circuit.Category (K (..))
-import Circuit.Meter.Time (onceK, ticksN, timeX)
-import Control.DeepSeq (NFData)
-import Eulerproject (euler1, euler11, euler11Harpie, euler14Array)
+import Circuit.Meter (Nanos (..), nShot, time, timeIO)
+import Eulerproject (euler1, euler11, euler11NumHaskArray, euler14Array)
 import Eulerproject.Circuits
   ( euler14Ambient,
     euler14AmbientIO,
@@ -17,24 +15,21 @@ import Prelude
 -- ---------------------------------------------------------------------------
 -- Helpers
 
-benchPure :: (NFData b, Show b) => String -> Int -> (a -> b) -> a -> IO ()
-benchPure name nRuns f arg = do
-  (t, r) <- ticksN nRuns f arg
-  putStrLn $ name <> ": " <> show r <> " (" <> show t <> " ns avg over " <> show nRuns <> " runs)"
+report :: (Show b) => String -> Int -> Maybe ([Nanos], b) -> IO ()
+report name nRuns result = case result of
+  Nothing -> putStrLn $ name <> ": no timing samples (" <> show nRuns <> " runs requested)"
+  Just (ts, r) -> do
+    let avg = sum ts `div` fromIntegral nRuns
+    putStrLn $ name <> ": " <> show r <> " (" <> show (unNanos avg) <> " ns avg over " <> show nRuns <> " runs)"
+
+benchPure :: (Show b) => String -> Int -> (a -> b) -> a -> IO ()
+benchPure name nRuns f arg = report name nRuns =<< nShot nRuns (time f) arg
 
 benchIO :: (Show b) => String -> Int -> (Int -> IO b) -> Int -> IO ()
 benchIO name nRuns action arg = do
   -- Warmup
   _ <- action arg
-  -- Time n runs, keeping the last result
-  let step _ = do
-        (t, r) <- onceK timeX (K (\_ -> action arg)) ()
-        pure (t, r)
-  results <- traverse step [1 .. nRuns]
-  let ts = fst <$> results
-      r = snd $ last results
-      avg = sum ts `div` fromIntegral nRuns
-  putStrLn $ name <> ": " <> show r <> " (" <> show avg <> " ns avg over " <> show nRuns <> " runs)"
+  report name nRuns =<< nShot nRuns (timeIO action) arg
 
 -- ---------------------------------------------------------------------------
 -- Main
@@ -65,4 +60,4 @@ main = do
   putStrLn ""
   putStrLn "=== Euler 11 variants ==="
   benchPure "euler11" nRuns (\() -> euler11) ()
-  benchPure "euler11Harpie" nRuns (\() -> euler11Harpie) ()
+  benchPure "euler11NumHaskArray" nRuns (\() -> euler11NumHaskArray) ()

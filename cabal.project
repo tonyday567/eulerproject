@@ -4,7 +4,7 @@ packages:
   ../../haskell/circuits-prob/circuits-prob.cabal
   ../../haskell/circuits-rel/circuits-rel.cabal
   ../../haskell/circuits-meter/circuits-meter.cabal
-  ../../haskell/harpie/harpie.cabal
+  ../../haskell/numhask-array/numhask-array.cabal
   ../../haskell/numhask/numhask.cabal
 
 write-ghc-environment-files: always

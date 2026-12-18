@@ -17,7 +17,7 @@ import Data.Ord
 import Data.Proxy
 import GHC.Arr qualified as Arr
 import GHC.TypeNats
-import Harpie.Fixed qualified as F
+import NumHask.Array.Fixed qualified as F
 import NumHask.Prelude
 import Prelude qualified as P
 import Data.String.Interpolate

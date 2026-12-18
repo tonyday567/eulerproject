@@ -40,7 +40,7 @@ library
     circuits >=0.1 && <0.5,
     circuits-meter >=0.1 && <0.3,
     containers,
-    harpie >=0.1 && <0.4,
+    numhask-array >=0.1 && <0.4,
     primes >=0.2 && <0.3,
     text,
     time,
@@ -52,6 +52,7 @@ library
     Eulerproject.Circuits
     Eulerproject.Data
     Eulerproject.Helpers
+
   default-extensions:
 
 executable bench
@@ -62,6 +63,5 @@ executable bench
     base,
     circuits,
     circuits-meter,
-    deepseq,
     eulerproject,
     text,
