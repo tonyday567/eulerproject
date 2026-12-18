@@ -17,7 +17,7 @@ module Eulerproject.CircuitCompat
   )
 where
 
-import Circuit.Hyper (runEither)
+import Circuit.Hyper (Hyper, HyperA (..), runHyper)
 import Circuit.Syntax (Layer (run))
 import Circuit.Trace (Knot (..))
 import Circuit.Traced (OuterSwap (..), Strength (..), Trace (..))
@@ -40,6 +40,22 @@ reify ::
   a ->
   b
 reify = run
+
+-- | Run the retired Hyper encoding of an Either-loop state machine.
+-- 'Left' feeds back; 'Right' terminates. The initial state is injected with
+-- 'Right', matching the former "Circuit.Hyper" API.
+runEither :: (Either a b -> Either a c) -> b -> c
+runEither f b = runHyper (encodeEither f) (Right b)
+
+encodeEither ::
+  (Either a b -> Either a c) ->
+  Hyper (Either a b -> c) (Either a b -> c)
+encodeEither f = h
+  where
+    h = HyperA $ \k s ->
+      case f s of
+        Right c -> c
+        Left a -> invoke k h (Left a)
 
 -- | Thread a state wire through a circuit, ambient to the feedback channel.
 --

@@ -36,6 +36,9 @@ import Eulerproject.CircuitCompat (Circuit, Loop, Step, Wire, ambient, reify, ru
 import Eulerproject.Helpers (collatz, collatzStep)
 import GHC.Arr qualified as Arr
 
+-- $setup
+-- >>> import Eulerproject.CircuitCompat (reify)
+
 -- ---------------------------------------------------------------------------
 -- euler 2 — even Fibonacci (lazy knot)
 
